@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GK Aarhus kontraktstyring</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #1f1147;
+      --muted: #6b7280;
+      --primary: #5b2eff;
+      --primary-dark: #1f1147;
+      --soft: #f5f3ff;
+      --warn-bg: #fff7ed;
+      --warn-text: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: white;
+      border: 0;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+    button, .file-label {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--primary);
+      background: white;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .primary-btn {
+      background: var(--primary);
+      color: white;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .left-col, .right-col { display: grid; gap: 20px; }
+    .muted { color: var(--muted); }
+    .message { padding: 12px 16px; font-size: 14px; }
+    .warning {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    pre {
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: top;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stats { display: grid; gap: 10px; font-size: 14px; }
+    .span-2 { grid-column: 1 / span 2; }
+    .hidden { display: none; }
+    @media (max-width: 900px) {
+      .grid-main, .grid-two { grid-template-columns: 1fr; }
+      .span-2 { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card hero">
+      <div class="hero-top">
+        <div>
+          <div style="font-size:12px;opacity:.9;margin-bottom:8px;">GK Aarhus • HTML-version</div>
+          <h1 style="margin:0;font-size:30px;">GK Aarhus kontraktstyring</h1>
+          <div style="margin-top:8px;font-size:14px;opacity:.95;">Selvstændig HTML-fil med fødselsdato i stedet for CPR.</div>
+        </div>
+        <div class="btn-row">
+          <button id="newBtn">Ny kontrakt</button>
+          <button id="saveBtn">Gem</button>
+          <button id="jsonBtn">JSON</button>
+          <button id="csvBtn">CSV</button>
+          <label class="file-label">Import<input id="importInput" type="file" accept="application/json" class="hidden" /></label>
+          <button id="printBtn">Udskriv</button>
+          <button id="sendBtn" class="primary-btn">Send til underskrift</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="message" class="card message hidden"></div>
+
+    <div class="grid-main">
+      <div class="left-col">
+        <div class="card">
+          <h2 style="margin-top:0;">Aftale og person</h2>
+          <div class="grid-two">
+            <div><label>Aftaletype</label><select id="agreementMode"><option value="employment">Ansættelseskontrakt</option><option value="volunteer">Frivillig aftale</option><option value="allowance">Kun omkostningsgodtgørelse</option></select></div>
+            <div><label>Status</label><select id="status"><option>Kladde</option><option>Klar til underskrift</option><option>Aktiv</option><option>Afsluttet</option></select></div>
+            <div><label>Kontraktnummer</label><input id="contractNumber" /></div>
+            <div><label>Fulde navn</label><input id="fullName" /></div>
+            <div><label>Fødselsdato</label><input id="birthDate" type="date" /></div>
+            <div><label>Telefon</label><input id="phone" /></div>
+            <div><label>E-mail</label><input id="email" /></div>
+            <div><label>Adresse</label><input id="address" /></div>
+            <div><label>Postnr. og by</label><input id="zipCity" /></div>
+            <div><label>Rolle</label><input id="role" /></div>
+            <div><label>Hold / afdeling</label><input id="team" /></div>
+            <div><label>Startdato</label><input id="startDate" type="date" /></div>
+            <div><label>Slutdato</label><input id="endDate" type="date" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Økonomi</h2>
+          <div class="grid-two">
+            <div><label>Timer pr. uge</label><input id="weeklyHours" type="number" /></div>
+            <div><label>Månedsløn</label><input id="monthlySalary" type="number" /></div>
+            <div><label>Timeløn</label><input id="hourlyRate" type="number" /></div>
+            <div><label>Pension %</label><input id="pensionPct" type="number" /></div>
+            <div><label>Fast godtgørelse</label><input id="expenseAmount" type="number" /></div>
+            <div><label>Udbetaling af omkostningsgodtgørelse</label><select id="expensePayoutFrequency"><option value="Månedlig">Pr. måned</option><option value="Kvartalsvis">Pr. kvartal</option><option value="Halvårlig">Pr. halvår</option></select></div>
+            <div><label>Administration</label><input id="adminAllowance" type="number" /></div>
+            <div><label>Km pr. måned</label><input id="kmPerMonth" type="number" /></div>
+            <div><label>Km-sats</label><input id="kmRate" type="number" step="0.01" /></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Arbejdsgiver og vilkår</h2>
+          <div class="grid-two">
+            <div><label>Arbejdsgiver</label><input id="employerName" /></div>
+            <div><label>CVR</label><input id="employerCvr" /></div>
+            <div><label>Telefon</label><input id="employerPhone" /></div>
+            <div class="span-2"><label>Arbejdsgiveradresse</label><input id="employerAddress" /></div>
+            <div><label>Underskriver navn</label><input id="signerName" /></div>
+            <div><label>Underskriver rolle</label><input id="signerRole" /></div>
+            <div><label>Underskriftssted</label><input id="signPlace" /></div>
+            <div><label>Underskriftsdato</label><input id="signDate" type="date" /></div>
+            <div class="span-2"><label>Særlige vilkår</label><textarea id="specialTerms"></textarea></div>
+            <div class="span-2"><label>Noter</label><textarea id="notes"></textarea></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-top:0;">Underskriftsflow</h2>
+          <div class="grid-two">
+            <div><label>Modtagers e-mail</label><input id="recipientEmail" /></div>
+            <div><label>Signeringsleverandør</label><select id="signatureProvider"><option value="Penneo">Penneo</option><option value="Scrive">Scrive</option><option value="Adobe Sign">Adobe Sign</option><option value="Microsoft Graph">Microsoft Graph</option><option value="Mock">Mock</option></select></div>
+            <div><label>Signeringsstatus</label><select id="signatureStatus"><option>Kladde</option><option>Sendt til underskrift</option><option>Underskrevet</option><option>Afvist</option><option>Fejl</option></select></div>
+            <div><label>Sendt dato</label><input id="signatureSentAt" type="datetime-local" /></div>
+            <div><label>Signerings-id</label><input id="signatureRequestId" /></div>
+            <div><label>Dokumentnavn</label><input id="documentName" /></div>
+            <div class="span-2"><label>Underskriftslog</label><textarea id="signatureLog"></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="card">
+          <h2 style="margin-top:0;">Overblik</h2>
+          <div id="stats" class="stats"></div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0;">Kontrolpunkter</h2>
+          <div id="warningsBox"></div>
+        </div>
+        <div class="card">
+          <h2 style="margin-top:0;">Kontraktudkast</h2>
+          <div class="actions" style="margin-bottom:12px;"><button id="copyBtn" class="primary-btn">Kopiér tekst</button></div>
+          <pre id="preview"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">Gemte kontrakter</h2>
+      <div style="margin-bottom:12px;"><input id="search" placeholder="Søg navn, hold eller kontraktnummer" /></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kontraktnr.</th>
+              <th>Navn</th>
+              <th>Fødselsdato</th>
+              <th>Hold</th>
+              <th>Aftaletype</th>
+              <th>Månedlig omkostning</th>
+              <th>Handling</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const storageKey = "gk-aarhus-kontrakter-html-v1";
+    const counterKey = "gk-aarhus-kontraktnummer-html-v1";
+    const DEFAULT_EMPLOYER_NAME = "Gymnastikklub Aarhus";
+    const DEFAULT_EMPLOYER_CVR = "29271518";
+    const DEFAULT_EMPLOYER_PHONE = "28 95 19 63";
+    const DEFAULT_EMPLOYER_ADDRESS = "Hvidkildevej 11, 8240 Risskov";
+    const currency = new Intl.NumberFormat("da-DK", { style: "currency", currency: "DKK", maximumFractionDigits: 2 });
+
+    function safeGet(key, fallback = "") {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSet(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    }
+    function formatDate(value) {
+      if (!value) return "[dato]";
+      const parts = String(value).split("-");
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : value;
+    }
+    function nextContractNumber() {
+      const current = Number(safeGet(counterKey, "0") || 0) + 1;
+      safeSet(counterKey, String(current));
+      return `GK-${new Date().getFullYear()}-${String(current).padStart(4, "0")}`;
+    }
+    function getModeLabel(mode) {
+      if (mode === "employment") return "Ansættelseskontrakt";
+      if (mode === "volunteer") return "Frivillig aftale";
+      return "Kun omkostningsgodtgørelse";
+    }
+    function makeBlank() {
+      return {
+        id: "",
+        contractNumber: nextContractNumber(),
+        agreementMode: "employment",
+        status: "Kladde",
+        fullName: "",
+        birthDate: "",
+        address: "",
+        zipCity: "",
+        email: "",
+        phone: "",
+        role: "Træner",
+        team: "",
+        startDate: "",
+        endDate: "",
+        weeklyHours: 0,
+        monthlySalary: 0,
+        hourlyRate: 0,
+        pensionPct: 0,
+        expenseAmount: 0,
+        adminAllowance: 0,
+        expensePayoutFrequency: "Månedlig",
+        kmPerMonth: 0,
+        kmRate: 3.79,
+        employerName: DEFAULT_EMPLOYER_NAME,
+        employerPhone: DEFAULT_EMPLOYER_PHONE,
+        employerCvr: DEFAULT_EMPLOYER_CVR,
+        employerAddress: DEFAULT_EMPLOYER_ADDRESS,
+        signerName: "",
+        signerRole: "Foreningsrepræsentant",
+        signPlace: "Aarhus",
+        signDate: new Date().toISOString().slice(0, 10),
+        recipientEmail: "",
+        signatureProvider: "Penneo",
+        signatureStatus: "Kladde",
+        signatureSentAt: "",
+        signatureRequestId: "",
+        documentName: "GK-Aarhus-kontrakt.html",
+        signatureLog: "",
+        notes: "",
+        specialTerms: "",
+      };
+    }
+
+    let form = makeBlank();
+    let records = [];
+    let search = "";
+
+    const ids = [
+      "agreementMode","status","contractNumber","fullName","birthDate","phone","email","address","zipCity","role","team","startDate","endDate",
+      "weeklyHours","monthlySalary","hourlyRate","pensionPct","expenseAmount","expensePayoutFrequency","adminAllowance","kmPerMonth","kmRate",
+      "employerName","employerCvr","employerPhone","employerAddress","signerName","signerRole","signPlace","signDate","recipientEmail","signatureProvider","signatureStatus","signatureSentAt","signatureRequestId","documentName","signatureLog","specialTerms","notes","search"
+    ];
+    const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+    const previewEl = document.getElementById("preview");
+    const recordsBody = document.getElementById("recordsBody");
+    const statsEl = document.getElementById("stats");
+    const warningsBox = document.getElementById("warningsBox");
+    const messageEl = document.getElementById("message");
+
+    function setMessage(text) {
+      if (!text) {
+        messageEl.classList.add("hidden");
+        messageEl.textContent = "";
+        return;
+      }
+      messageEl.textContent = text;
+      messageEl.classList.remove("hidden");
+    }
+
+    function getSums() {
+      const rawSalary = Number(form.monthlySalary || 0) > 0 ? Number(form.monthlySalary || 0) : Number(form.hourlyRate || 0) * Number(form.weeklyHours || 0) * 4.33;
+      const salary = form.agreementMode === "employment" ? rawSalary : 0;
+      const pension = salary * (Number(form.pensionPct || 0) / 100);
+      const km = Number(form.kmPerMonth || 0) * Number(form.kmRate || 0);
+      const expenses = Number(form.expenseAmount || 0) + Number(form.adminAllowance || 0) + km;
+      return { salary, pension, expenses, total: salary + pension + expenses, km };
+    }
+    function getWarnings(sums) {
+      const list = [];
+      if (!form.fullName) list.push("Navn mangler");
+      if (!form.birthDate) list.push("Fødselsdato mangler");
+      if (!form.startDate) list.push("Startdato mangler");
+      if (!form.team) list.push("Hold/afdeling mangler");
+      if (!form.employerCvr) list.push("CVR mangler");
+      if (form.agreementMode !== "employment" && (Number(form.monthlySalary) > 0 || Number(form.hourlyRate) > 0)) list.push("Denne aftaletype bør normalt ikke kombineres med almindelig løn");
+      if (form.agreementMode === "employment" && sums.salary <= 0) list.push("Ansættelseskontrakt uden løn eller timeløn");
+      return list;
+    }
+    function buildPreview(sums, warnings) {
+      return `GYMNASTIKKLUB AARHUS\n${getModeLabel(form.agreementMode)}\n\nKontraktnr.: ${form.contractNumber}\nStatus: ${form.status}
+Underskriftsstatus: ${form.signatureStatus || "Kladde"}\n\nMellem\n${form.employerName}\nCVR: ${form.employerCvr || "[indsæt CVR]"}\nTelefon: ${form.employerPhone || DEFAULT_EMPLOYER_PHONE}\nAdresse: ${form.employerAddress || "[indsæt adresse]"}\n\nog\n${form.fullName || "[navn]"}\nFødselsdato: ${form.birthDate ? formatDate(form.birthDate) : "[fødselsdato]"}\nAdresse: ${form.address || "[adresse]"}\n${form.zipCity || "[postnr. og by]"}\nE-mail: ${form.email || "[e-mail]"}\nTelefon: ${form.phone || "[telefon]"}\n\n1. Funktion\nPersonen tilknyttes som ${form.role || "træner"} i ${form.team || "[hold]"} fra ${formatDate(form.startDate)}${form.endDate ? ` til ${formatDate(form.endDate)}` : "."}\nArbejdstid/aktivitet: ${form.weeklyHours || 0} timer pr. uge.\n\n2. Løn og honorering\nLøn/honorar pr. måned: ${currency.format(sums.salary)}\nPension: ${currency.format(sums.pension)}\n\n3. Omkostningsgodtgørelse\nFast godtgørelse: ${currency.format(Number(form.expenseAmount || 0))}\nUdbetalingsfrekvens: ${form.expensePayoutFrequency || "Månedlig"}\nAdministration: ${currency.format(Number(form.adminAllowance || 0))}\nKørsel: ${currency.format(sums.km)}\nSamlet godtgørelse: ${currency.format(sums.expenses)}\n\n4. Samlet estimeret månedlig omkostning\n${currency.format(sums.total)}\n\n5. Særlige vilkår\n${form.specialTerms || "Ingen særlige vilkår."}\n\n6. Noter\n${form.notes || "Ingen noter."}\n\n7. Underskriftsflow
+Modtagers e-mail: ${form.recipientEmail || "[modtager e-mail]"}
+Leverandør: ${form.signatureProvider || "Mock"}
+Sendt dato: ${form.signatureSentAt ? form.signatureSentAt.replace('T', ' ') : "[ikke sendt]"}
+Signerings-id: ${form.signatureRequestId || "[ikke oprettet]"}
+
+8. Administrative kontrolpunkter\n${warnings.length ? warnings.map((w, i) => `${i + 1}. ${w}`).join("\\n") : "Ingen systemadvarsler."}\n\nUnderskrifter\nSted: ${form.signPlace}\nDato: ${formatDate(form.signDate)}\n\nFor arbejdsgiver:\n____________________________\n${form.signerName || form.employerName}\n${form.signerRole}\n\nMedarbejder / frivillig:\n____________________________\n${form.fullName || "[navn]"}`;
+    }
+
+    function syncFormToInputs() {
+      Object.keys(form).forEach((key) => {
+        if (els[key]) els[key].value = form[key] ?? "";
+      });
+      els.search.value = search;
+      els.monthlySalary.disabled = form.agreementMode !== "employment";
+      els.hourlyRate.disabled = form.agreementMode !== "employment";
+      els.pensionPct.disabled = form.agreementMode !== "employment";
+    }
+
+    function render() {
+      syncFormToInputs();
+      const sums = getSums();
+      const warnings = getWarnings(sums);
+      previewEl.textContent = buildPreview(sums, warnings);
+      statsEl.innerHTML = `
+        <div>Løn/honorar: <strong>${currency.format(sums.salary)}</strong></div>
+        <div>Pension: <strong>${currency.format(sums.pension)}</strong></div>
+        <div>Godtgørelse: <strong>${currency.format(sums.expenses)}</strong></div>
+        <div>Udbetales: <strong>${form.expensePayoutFrequency}</strong></div>
+        <div>Underskriftsstatus: <strong>${form.signatureStatus || 'Kladde'}</strong></div>
+        <div>Samlet: <strong>${currency.format(sums.total)}</strong></div>
+      `;
+      warningsBox.innerHTML = warnings.length ? `<div class="warning"><ul style="margin:0;padding-left:18px;">${warnings.map(w => `<li>${w}</li>`).join("")}</ul></div>` : `<div>Ingen systemadvarsler.</div>`;
+
+      const filtered = records.filter((r) => (`${r.contractNumber} ${r.fullName} ${r.team}`).toLowerCase().includes(search.toLowerCase()));
+      recordsBody.innerHTML = filtered.length ? filtered.map((r) => `
+        <tr>
+          <td>${r.contractNumber || ""}</td>
+          <td>${r.fullName || ""}</td>
+          <td>${r.birthDate ? formatDate(r.birthDate) : ""}</td>
+          <td>${r.team || ""}</td>
+          <td>${getModeLabel(r.agreementMode)}</td>
+          <td>${currency.format(Number(r.sums?.total || 0))}</td>
+          <td>
+            <div class="actions">
+              <button onclick="loadRecord('${r.id}')">Åbn</button>
+              <button onclick="deleteRecord('${r.id}')">Slet</button>
+            </div>
+          </td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" class="muted">Ingen kontrakter endnu.</td></tr>`;
+    }
+
+    function saveRecords() { safeSet(storageKey, JSON.stringify(records)); }
+    function loadStorage() {
+      try {
+        const parsed = JSON.parse(safeGet(storageKey, "[]"));
+        if (Array.isArray(parsed)) records = parsed;
+      } catch {}
+    }
+
+    function newContract() { form = makeBlank(); setMessage(""); render(); }
+    function saveContract() {
+      const sums = getSums();
+      const warnings = getWarnings(sums);
+      const id = form.id || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const record = { ...form, id, sums, warnings, updatedAt: new Date().toLocaleString("da-DK") };
+      const idx = records.findIndex((r) => r.id === id);
+      if (idx >= 0) records[idx] = record; else records.unshift(record);
+      form.id = id;
+      saveRecords();
+      setMessage("Kontrakten er gemt.");
+      render();
+    }
+    function sendToSignature() {
+      if (!form.recipientEmail) {
+        setMessage("Udfyld modtagers e-mail før afsendelse til underskrift.");
+        return;
+      }
+      const now = new Date();
+      const timestamp = now.toISOString().slice(0, 16);
+      const requestId = `SIG-${now.getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      form.signatureStatus = "Sendt til underskrift";
+      form.status = "Klar til underskrift";
+      form.signatureSentAt = timestamp;
+      form.signatureRequestId = requestId;
+      if (!form.documentName) form.documentName = `${form.contractNumber || 'kontrakt'}.html`;
+      const logLine = `${now.toLocaleString('da-DK')}: Sendt til ${form.recipientEmail} via ${form.signatureProvider}. Request ID: ${requestId}`;
+      form.signatureLog = form.signatureLog ? `${form.signatureLog}
+${logLine}` : logLine;
+      saveContract();
+      setMessage(`Kontrakten er markeret som sendt til underskrift via ${form.signatureProvider}.`);
+    }
+    window.loadRecord = function(id) {
+      const record = records.find((r) => r.id === id);
+      if (!record) return;
+      form = { ...makeBlank(), ...record };
+      setMessage(`Åbnede ${record.contractNumber}`);
+      render();
+    };
+    window.deleteRecord = function(id) {
+      records = records.filter((r) => r.id !== id);
+      if (form.id === id) form = makeBlank();
+      saveRecords();
+      render();
+    };
+    function downloadContractHtml() {
+      const sums = getSums();
+      const warnings = getWarnings(sums);
+      const html = `<!doctype html><html lang="da"><head><meta charset="UTF-8"><title>${form.documentName || 'GK-Aarhus-kontrakt.html'}</title><style>body{font-family:Arial,sans-serif;padding:30px;line-height:1.5;color:#1F1147}pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:14px}</style></head><body><pre>${buildPreview(sums, warnings).replace(/</g, '&lt;')}</pre></body></html>`;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = form.documentName || `${form.contractNumber || 'kontrakt'}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "gk-aarhus-kontrakter.json"; a.click(); URL.revokeObjectURL(url);
+    }
+    function exportCsv() {
+      const rows = [["Kontraktnr.","Navn","Fødselsdato","Hold","Aftaletype","Status","Månedlig omkostning"], ...records.map((r) => [r.contractNumber, r.fullName, r.birthDate ? formatDate(r.birthDate) : "", r.team, getModeLabel(r.agreementMode), r.status, Number(r.sums?.total || 0)])];
+      const csv = rows.map((row) => row.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "gk-aarhus-kontraktoversigt.csv"; a.click(); URL.revokeObjectURL(url);
+    }
+    function importJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "[]"));
+          if (Array.isArray(parsed)) {
+            records = parsed;
+            saveRecords();
+            setMessage(`Importerede ${parsed.length} kontrakter.`);
+            render();
+          } else setMessage("Filen havde forkert format.");
+        } catch {
+          setMessage("Kunne ikke læse filen.");
+        }
+      };
+      reader.readAsText(file);
+    }
+    function copyPreview() {
+      navigator.clipboard?.writeText(previewEl.textContent).then(() => setMessage("Kontrakttekst kopieret.")).catch(() => {});
+    }
+    function printPreview() {
+      const w = window.open("", "_blank");
+      if (!w) return;
+      w.document.write(`<html><head><title>Kontrakt</title><style>body{font-family:Arial,sans-serif;padding:30px;line-height:1.5;color:#1F1147}pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:14px}</style></head><body><pre>${previewEl.textContent.replace(/</g, "&lt;")}</pre></body></html>`);
+      w.document.close();
+      w.print();
+    }
+
+    Object.keys(els).forEach((key) => {
+      if (!els[key]) return;
+      els[key].addEventListener("input", (e) => {
+        if (key === "search") {
+          search = e.target.value;
+        } else {
+          form[key] = e.target.value;
+        }
+        render();
+      });
+      els[key].addEventListener("change", (e) => {
+        if (key === "search") {
+          search = e.target.value;
+        } else {
+          form[key] = e.target.value;
+        }
+        render();
+      });
+    });
+
+    document.getElementById("newBtn").addEventListener("click", newContract);
+    document.getElementById("saveBtn").addEventListener("click", saveContract);
+    document.getElementById("jsonBtn").addEventListener("click", exportJson);
+    document.getElementById("csvBtn").addEventListener("click", exportCsv);
+    document.getElementById("importInput").addEventListener("change", importJson);
+    document.getElementById("copyBtn").addEventListener("click", copyPreview);
+    document.getElementById("printBtn").addEventListener("click", printPreview);
+    document.getElementById("sendBtn").addEventListener("click", sendToSignature);
+
+    loadStorage();
+    render();
+  </script>
+</body>
+</html>
